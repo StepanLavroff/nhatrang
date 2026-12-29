@@ -15,7 +15,7 @@ const $=q=>document.querySelector(q),v=$('video'),d=$('dialog'),img=$('#large'),
 const sets={"Игровые автоматы • VR": [840, 842, 236, 841, 824, 825, 832, 827], "Кормление жирафов": [1315, 558, 354, 359, 557, 855, 861, 864, 866, 795], "Обезьянки": [1397, 1398, 1399, 1400, 1228, 1220, 1223, 1231, 1234, 1094], "Рыбы и медузы": [856, 884, 885, 886, 887, 868, 870, 882], "Дом безумия": [1351, 1348, 1349, 1350, 1353, 1356, 1357, 1358, 1359, 1360, 1361, 1362, 1363, 1364, 1365, 1368, 1347], "Домики гномиков": [1380, 1373, 1374, 1381, 1383, 1390, 1384, 1385, 1386], "Водопады": [1149, 1122, 1127, 1140, 1138, 1145, 1155, 1159, 1239, 1247, 1251, 1255], "Лица на воде": [1416, 1160, 1162, 1164, 1169, 1167], "Цветы и кактусы": [492, 490, 491, 496, 498, 499, 501, 503, 504, 508, 511, 513, 521], "Храм. Ад и рай": [1017, 1018, 1021, 1022, 1449, 1023, 1036, 1007, 1011, 1014, 1016, 1020], "Бинтуронги и мусанги": [1096, 1098, 1104, 1105, 1108, 1110, 1113, 1116]}
 const reef=$('#reef'),seaTitle='Рыбы и медузы',clips=['j878','j879','j880','j877','j838','j876','j883']
 $('#jelly').onclick=()=>selectAlbum(seaTitle)
-function stopReef(){reef.pause();reef.hidden=true}
+function stopReef(){clipSeq++;reef.pause();reef.hidden=true}
 let active=pics,caption='Наш декабрь'
 function selectAlbum(title,i=0){active=title?sets[title].map(n=>'t'+n):pics;if(title===seaTitle)active=[...clips,...active];caption=title||'Наш декабрь';show(i)}
 Object.entries(sets).forEach(([title,ids])=>{
@@ -30,8 +30,11 @@ function label(){ $('#play span').textContent=resume>4&&resume<524?'Продол
 label()
 function openMode(film){stopReef();v.hidden=!film;img.hidden=film;$('.status').hidden=!film;$('.move').hidden=$('#next').hidden=film;if(!d.open)d.showModal()}
 let cache,seq=0
+const chunks={"j838": ["j838-0.bin", "j838-1.bin"], "j876": ["j876-0.bin"], "j877": ["j877-0.bin", "j877-1.bin", "j877-2.bin"], "j878": ["j878-0.bin", "j878-1.bin"], "j879": ["j879-0.bin", "j879-1.bin"], "j880": ["j880-0.bin", "j880-1.bin"], "j883": ["j883-0.bin", "j883-1.bin"], "nhatrang20": ["nhatrang20-0.bin", "nhatrang20-1.bin", "nhatrang20-2.bin", "nhatrang20-3.bin", "nhatrang20-4.bin", "nhatrang20-5.bin", "nhatrang20-6.bin", "nhatrang20-7.bin"]};
+let clipSeq=0,clipUrl;
+async function clipLoad(key){let id=++clipSeq;try{let parts=await Promise.all(chunks[key].map(async name=>{let r=await fetch(name);if(!r.ok)throw Error();return r.blob()}));if(id!==clipSeq||reef.hidden||!d.open)return;if(clipUrl)URL.revokeObjectURL(clipUrl);clipUrl=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));reef.src=clipUrl;reef.muted=true;reef.play().catch(()=>{})}catch{if(id===clipSeq)$('#heading').textContent='Ошибка загрузки видео'}}
 let filmPromise;
-function loadMovie(){return filmPromise??=Promise.all(['film-aa','film-ab'].map(async name=>{const r=await fetch(name);if(!r.ok)throw Error();return r.blob()})).then(parts=>URL.createObjectURL(new Blob(parts,{type:'video/mp4'}))).catch(e=>{filmPromise=null;throw e})}
+function loadMovie(){return filmPromise??=Promise.all(chunks.nhatrang20.map(async name=>{const r=await fetch(name);if(!r.ok)throw Error();return r.blob()})).then(parts=>URL.createObjectURL(new Blob(parts,{type:'video/mp4'}))).catch(e=>{filmPromise=null;throw e})}
 const down=document.querySelector('a.download');down.onclick=async e=>{e.preventDefault();down.textContent='Загрузка…';try{let a=document.createElement('a');a.href=await loadMovie();a.download='Нячанг.mp4';a.click();down.textContent='Скачать фильм'}catch{down.textContent='Повторить загрузку'}}
 async function movie(t){let n=++seq;openMode(true);$('#heading').textContent='Загружаем фильм…';try{let src=await loadMovie();if(!d.open||v.hidden||n!==seq)return;if(!v.src)v.src=src;v.currentTime=t;$('#heading').textContent='Нячанг';await v.play()}catch(e){if(n===seq)$('#heading').textContent=v.src?'Нажмите ▶ для просмотра':'Ошибка загрузки. Откройте фильм ещё раз.'}}
 $('#play').onpointerenter=()=>loadMovie().catch(()=>{})
@@ -39,7 +42,7 @@ function show(i){
  idx=(i+active.length)%active.length;openMode(false)
  const key=active[idx],isClip=clips.includes(key)
  img.hidden=isClip;reef.hidden=!isClip
- if(isClip){reef.src=key+'.mp4';reef.muted=true;reef.play().catch(()=>{})}
+ if(isClip){clipLoad(key)}
  else img.src=key+'.webp'
  $('#heading').textContent=caption+' / '+(isClip?'Видео ':'')+(idx+1)+' из '+active.length
 }
